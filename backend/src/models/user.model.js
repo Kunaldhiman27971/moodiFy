@@ -13,7 +13,8 @@ const userSchema=new mongoose.Schema({
     },
     password:{
         type:String,
-        required:[true, "Passwrod is required"]
+        required:[true, "Passwrod is required"],
+        select:false
     }
 })
 

@@ -1,6 +1,8 @@
 const userModel = require("../models/user.model")
 const bcrypt = require("bcryptjs")
 const jwt = require("jsonwebtoken")
+const blacklistModel = require("../models/blacklist.model")
+const redis = require("../config/cache")
 
 
 // Function for registring a new user.
@@ -50,7 +52,7 @@ async function loginUser(req, res) {
             { email },
             { password }
         ]
-    })
+    }).select("+password")
     if (!user) {
         return res.status(400).json({
             message: "Invalid credentials"
@@ -83,10 +85,34 @@ async function loginUser(req, res) {
 }
 
 
-// Function for logout.
-async function logoutUser(req, res) {
+// Function for getme
+async function getme(req, res) {
+    const user = await userModel.findById(req.user.id)
+    res.status(200).json({
+        user,
+        message: "User details fetched successfully"
+    })
 }
 
-module.exports = {
-    registerUser, loginUser, logoutUser
+
+
+// Function for logout
+async function logoutUser(req,res){
+    const token=req.cookies.token
+    res.clearCookie("token")
+    // redis.set is used for setting a key-value pair in Redis. In this case, we are setting the token as the key and "blacklisted" as the value. This allows us to keep track of blacklisted tokens in Redis, which can be checked during authentication to prevent unauthorized access.
+    await redis.set(token, Date.now().toString(),"EX",60*60)
+
+    res.status(200).json({
+        message:"User logged out successfully"
+    })
 }
+
+
+/**
+ * In this code, we have defined four functions: registerUser, loginUser, getme, and logoutUser. These functions handle user registration, login, fetching user details, and logout respectively. The functions interact with the userModel to perform database operations and use bcrypt for password hashing and jwt for token generation. The logout function also interacts with Redis to store blacklisted tokens.
+ */
+
+module.exports = {
+    registerUser, loginUser, getme,logoutUser
+} 
